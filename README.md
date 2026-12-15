@@ -13,7 +13,7 @@ Put `why` before a command and get a causal explanation—not just a syscall dum
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE-MIT)
 [![Website](https://img.shields.io/badge/whytool.org-live-9cff57)](https://whytool.org)
 
-[Website](https://whytool.org) · [Install](#install-or-update) · [Examples](#examples) · [JSON API](#json-output) · [Releases](https://github.com/ilyazheprog/why/releases)
+[Interactive examples](https://whytool.org/#examples) · [Roadmap](https://whytool.org/#roadmap) · [Install](#install-or-update) · [Examples](#examples) · [JSON API](#json-output) · [Releases](https://github.com/ilyazheprog/why/releases)
 
 </div>
 
