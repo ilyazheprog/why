@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Why is a system diagnostic tool that explains why a program failed using deterministic, evidence-backed diagnoses.">
   <meta name="theme-color" content="#0b0d0c">
+  <link rel="canonical" href="https://whytool.org/">
   <title>Why — Find out why it failed.</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%230b0d0c%22/><text x=%2232%22 y=%2246%22 text-anchor=%22middle%22 font-size=%2246%22 font-family=%22monospace%22 fill=%22%23b7f774%22>?</text></svg>">
   <link rel="stylesheet" href="styles.css">
@@ -15,7 +16,7 @@
     <nav aria-label="Main navigation">
       <a href="#install">Install</a>
       <a href="#principles">Principles</a>
-      <a href="#status">Status</a>
+      <a href="#roadmap">Roadmap</a>
       <a class="github" href="https://github.com/ilyazheprog/why">GitHub ↗</a>
     </nav>
   </header>
@@ -27,7 +28,7 @@
       <p class="lead">Why turns low-level operating-system evidence into a deterministic causal explanation. Put <code>why</code> before a failing command. Get an answer you can trust.</p>
       <div class="actions">
         <a class="button primary" href="#install">Install Why <span>→</span></a>
-        <a class="button secondary" href="#status">Development status</a>
+        <a class="button secondary" href="#examples">Explore failures</a>
       </div>
     </section>
 
@@ -42,22 +43,69 @@
       </div>
     </section>
 
-    <section class="demo" aria-label="Why terminal example">
+    <section id="examples" class="demo" aria-label="Recorded Linux examples">
       <div class="terminal-bar">
         <span class="dot red"></span><span class="dot amber"></span><span class="dot green"></span>
-        <span class="terminal-title">terminal</span>
+        <span class="terminal-title">Linux · recorded output</span>
       </div>
-      <pre><code><span class="muted">$</span> why ./server
+      <fieldset>
+        <legend>Choose a failure</legend>
+        <input id="port" type="radio" name="example" checked><label for="port">Port in use</label>
+        <input id="missing" type="radio" name="example"><label for="missing">Missing command</label>
+        <input id="timeout" type="radio" name="example"><label for="timeout">Timeout</label>
+        <input id="unknown" type="radio" name="example"><label for="unknown">Unknown cause</label>
+        <div class="record port">
+          <pre><code><span class="muted">$</span> why ./server
 
-server exited with code 1 after 184ms
+server exited with code 1 after 7ms
 
 <span class="accent">Root cause</span>
-└─ Failed to bind TCP socket
-   └─ 0.0.0.0:8080 is already in use
-      └─ nginx <span class="muted">(PID 3812)</span>
+└─ TCP port 38181 is already in use
+   └─ server (PID 139460)
 
 <span class="accent">Evidence</span>
-  bind(AF_INET, 0.0.0.0:8080) <span class="error">→ EADDRINUSE</span></code></pre>
+  bind(127.0.0.1:38181) <span class="error">→ EADDRINUSE</span></code></pre>
+          <details>
+            <summary>Compare with strace</summary>
+            <pre><code>$ strace -f -e trace=bind ./server
+…
+bind(3, {sa_family=AF_INET, sin_port=htons(38181), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EADDRINUSE (Address already in use)</code></pre>
+            <p>Excerpt from a separate run. The failed bind gives us the address and port. Why also looks up the listener in /proc when permissions allow.</p>
+          </details>
+        </div>
+        <div class="record missing">
+          <pre><code><span class="muted">$</span> why missing-app
+
+missing-app could not be executed after 0s
+
+<span class="accent">Root cause</span>
+└─ Command does not exist: missing-app
+
+<span class="accent">Evidence</span>
+  execve("missing-app") <span class="error">→ ENOENT</span></code></pre>
+          <p>Check the spelling and the directories listed in $PATH. The program never started.</p>
+        </div>
+        <div class="record timeout">
+          <pre><code><span class="muted">$</span> why --timeout 50ms sleep 1
+
+sleep timed out after 51ms
+
+<span class="accent">Root cause</span>
+└─ Process exceeded the 50ms timeout
+
+<span class="accent">Evidence</span>
+  timeout after 50ms</code></pre>
+          <p>The command asks to sleep for a full second. Why stops it when the configured time budget runs out.</p>
+        </div>
+        <div class="record unknown">
+          <pre><code><span class="muted">$</span> why false
+
+false exited with code 1 after 3ms
+
+<span class="accent">Why could not determine the root cause.</span></code></pre>
+          <p>The false utility exits with status 1 by design. An exit code alone says nothing about a specific system failure.</p>
+        </div>
+      </fieldset>
     </section>
 
     <section class="statement">
@@ -92,11 +140,23 @@ server exited with code 1 after 184ms
     <section id="status" class="status">
       <div>
         <div class="eyebrow">EARLY DEVELOPMENT</div>
-        <h2>The first vertical slice is alive.</h2>
-        <p>Why currently traces Linux/amd64 programs with <code>ptrace</code>, follows their process tree, and diagnoses execution, filesystem, network, ELF loader, timeout, and signal failures.</p>
+        <h2>Linux support.</h2>
+        <p>Why traces Linux programs on amd64 and experimental arm64 with <code>ptrace</code>, follows their process tree, and diagnoses execution, filesystem, network, ELF loader, timeout, and signal failures.</p>
       </div>
       <div class="pipeline" aria-label="Current diagnostic pipeline">
         <span>ptrace</span><b>→</b><span>events</span><b>→</b><span>evidence</span><b>→</b><span>cause</span>
+      </div>
+    </section>
+
+    <section class="principles" id="roadmap">
+      <div class="section-heading">
+        <div class="eyebrow">ROADMAP</div>
+        <h2>Before 1.0</h2>
+      </div>
+      <div class="cards">
+        <article><div class="number">01 / SHIPPED</div><h3>v0.1.1</h3><p>Native arm64 builds and tests. Correlation of process exits with cgroup v2 memory events.</p></article>
+        <article><div class="number">02 / PLANNED</div><h3>More fixtures</h3><p>Pair each failure with a recovery case so that a successful retry rules out a misleading diagnosis.</p></article>
+        <article><div class="number">03 / PLANNED</div><h3>Compatibility</h3><p>Replay saved JSON reports against the schema and check diagnostic IDs across releases.</p></article>
       </div>
     </section>
 
@@ -110,7 +170,7 @@ server exited with code 1 after 184ms
 
   <footer>
     <a class="brand" href="#"><span>?</span> why</a>
-    <p>Find out why it failed.</p>
+    <a href="https://ilyazheprog.com/en">Ilya Zhenetskij ↗</a>
     <p>© 2026 Why contributors</p>
   </footer>
 </body>
